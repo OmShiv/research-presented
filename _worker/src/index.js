@@ -31,7 +31,8 @@ export default {
       method: request.method,
       headers: { accept: request.headers.get("accept") || "*/*" },
       redirect: "manual",
-      cf: { cacheTtl: 300, cacheEverything: true },
+      // Short edge cache for pages, almost none for errors, so a fresh push shows within minutes.
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 120, "404": 5, "500-599": 0 } },
     });
 
     // GitHub Pages redirects folders without a trailing slash; keep the visitor on omshankar.app.
