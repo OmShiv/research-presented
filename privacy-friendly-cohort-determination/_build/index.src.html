@@ -23,7 +23,8 @@
 
 <!-- 1. Title -->
 <section class="slide s-title" data-time="20" data-nofooter aria-roledescription="slide" aria-label="Title">
-  <div class="band">
+  <div class="bg v-hero" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+  <div class="hero">
     <p class="venue">AISSA 2026 &middot; arXiv:2609.36153</p>
     <h1>Privacy-Friendly Cohort Determination</h1>
     <p class="sub">Sealed, CSP-Independent In-Browser ML Inference of Professional Segments for Identity-Less Advertising</p>
@@ -50,6 +51,7 @@
 
 <!-- 2. The problem, in plain words -->
 <section class="slide s2" data-time="70" aria-roledescription="slide" aria-label="The problem">
+  <div class="bg v-problem" aria-hidden="true"></div>
   <p class="kicker">The problem</p>
   <h2>Business ads want to know your job. That came from tracking you across sites, and it is ending.</h2>
   <div class="body">
@@ -76,6 +78,7 @@
 
 <!-- 3. What we built and studied, in plain words -->
 <section class="slide s3" data-time="65" aria-roledescription="slide" aria-label="What we built and studied">
+  <div class="bg v-arch" aria-hidden="true"><i class="nest n1"></i><i class="nest n2"></i><i class="nest n3"></i></div>
   <p class="kicker">What we built and studied</p>
   <h2>Your own browser makes a coarse guess, blurs it on purpose, and sends only the blurred label.</h2>
   <div class="body">
@@ -89,7 +92,7 @@
   </div>
   <aside class="notes">
     <p class="anchor"><span class="lbl">If you lose your place:</span> the browser guesses coarsely, blurs the guess, and sends only the blurred label.</p>
-    <p>In plain words: we call it <b>SIF, the Sealed Inference Frame</b>. <span class="cue">[trace the red dashed line]</span> Everything inside this red line stays on your device.</p>
+    <p>In plain words: we call it <b>SIF, the Sealed Inference Frame</b>. <span class="cue">[trace the red area]</span> Everything inside this red area stays on your device.</p>
     <p>Your own browser does the work. It reads signals it already has, like screen size, languages and time zone, plus a coarse hint about the network you're on. From those it makes <b>a rough guess at your work profile</b>, like the director of engineering from the last slide.</p>
     <p><span class="cue">[point at the die]</span> Then it blurs that guess on purpose. Some answers get swapped at random, and the swap is the same on every visit to that site, so nobody can average it away. <span class="cue">[follow the blue arrow]</span> <b>Only the blurred label crosses the line.</b> No name, no ID.</p>
     <p><span class="cue">[point at the bottom row]</span> We also measured three things: whether this runs on real websites, whether a label can single someone out at work, and what a browser can actually predict.</p>
@@ -99,6 +102,7 @@
 
 <!-- 4. Three nested tiers -->
 <section class="slide s4" data-time="65" aria-roledescription="slide" aria-label="Three tiers">
+  <div class="bg v-arch" aria-hidden="true"><i class="nest n1"></i><i class="nest n2"></i><i class="nest n3"></i></div>
   <p class="kicker">Architecture &middot; three nested tiers</p>
   <h2>The part that changes weekly has no network. The parts with network are small and pinned.</h2>
   <div class="body">
@@ -109,14 +113,15 @@
     <p>SIF splits the vendor's code into three tiers, nested the way the browser nests them. <b>The part that changes often has no network, and the parts with network are small enough to audit and pin.</b></p>
     <p><span class="cue">[point at the outer box]</span> T0 is a Prebid plug-in in the publisher's page. It reads consent and the publisher's own ID, and puts the final label into the bid request.</p>
     <p><span class="cue">[point at the blue box]</span> T1 is an iframe on the vendor's own origin. It fetches the hash-pinned model and a coarse IP context, reads device signals, and <b>applies the noise</b>.</p>
-    <p><span class="cue">[point at the dashed box]</span> T2 is a sealed worker inside T1. The model runs here, in WebAssembly, with <b>no network at all</b>.</p>
-    <p><span class="cue">[trace the red boundary]</span> Device signals, those signals fused with the IP context, and the model's raw output never cross this line. <span class="cue">[follow the two blue arrows]</span> There are only two network paths: the vendor fetch into T1, and <b>one noised label</b> out in the ordinary bid request.</p>
+    <p><span class="cue">[point at the dark blue box]</span> T2 is a sealed worker inside T1. The model runs here, in WebAssembly, with <b>no network at all</b>.</p>
+    <p><span class="cue">[trace the red area]</span> Device signals, those signals fused with the IP context, and the model's raw output never leave this red area. <span class="cue">[follow the two blue arrows]</span> There are only two network paths: the vendor fetch into T1, and <b>one noised label</b> out in the ordinary bid request.</p>
     <p class="bridge">Why does it have to be an iframe? That's the platform fact underneath.</p>
   </aside>
 </section>
 
 <!-- 5. Why an iframe, the seal, the covert-channel bound -->
 <section class="slide s5" data-time="70" aria-roledescription="slide" aria-label="Why an iframe, and the covert-channel bound">
+  <div class="bg v-arch" aria-hidden="true"><i class="nest n1"></i><i class="nest n2"></i><i class="nest n3"></i></div>
   <p class="kicker">Why an iframe &middot; zero egress</p>
   <h2>Only a cross-origin iframe gets its own policy. A sealed worker inside it caps a hostile model at about 5 bits a week.</h2>
   <div class="body">
@@ -140,6 +145,7 @@
 
 <!-- 6. Four axes and org-conditional suppression -->
 <section class="slide s6" data-time="65" aria-roledescription="slide" aria-label="What is inferred, and when to stay silent">
+  <div class="bg v-noise" aria-hidden="true"><i class="dots"></i></div>
   <p class="kicker">What is inferred &middot; when to stay silent</p>
   <h2>Four coarse axes. Suppression is decided per organisation class, never per person.</h2>
   <div class="body">
@@ -163,6 +169,7 @@
 
 <!-- 7. The privacy mechanism, with the epsilon toggle -->
 <section class="slide s7" data-time="65" aria-roledescription="slide" aria-label="The privacy mechanism">
+  <div class="bg v-noise" aria-hidden="true"><i class="dots"></i></div>
   <p class="kicker">The privacy mechanism</p>
   <h2>Memoised randomised response, keyed to the publisher's own ID: no averaging, no new linkability.</h2>
   <div class="body">
@@ -211,6 +218,7 @@
 
 <!-- 8. Re-identification inside the company -->
 <section class="slide s8" data-time="65" aria-roledescription="slide" aria-label="Re-identification inside the company">
+  <div class="bg v-data" aria-hidden="true"><i class="grid"></i></div>
   <p class="kicker">Re-identification inside the company</p>
   <h2>Noise alone can single people out. Per-class suppression returns exactly the baseline.</h2>
   <div class="body">
@@ -219,10 +227,10 @@
       <div class="side">
         <div class="card inset"><!--@svg:inset--></div>
         <div class="stats">
-          <div class="card stat"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="2" y1="7" x2="42" y2="7" stroke="#15171c" stroke-width="6" stroke-linecap="round"/></svg><div class="v">3.7%</div><p>No label: one-person firms</p></div>
-          <div class="card stat"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="2" y1="7" x2="42" y2="7" stroke="#c1352b" stroke-width="4" stroke-dasharray="10 6"/></svg><div class="v">16.3%</div><p>Clear labels; 75.8% under 20</p></div>
-          <div class="card stat"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="3" y1="7" x2="42" y2="7" stroke="#c98400" stroke-width="4.5" stroke-dasharray="1 8" stroke-linecap="round"/></svg><div class="v">4.5%</div><p>Naive: bump at 100 to 499</p></div>
-          <div class="card stat sif"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="2" y1="7" x2="42" y2="7" stroke="#1a5fd0" stroke-width="4" stroke-dasharray="12 6"/></svg><div class="v">3.7%</div><p>SIF rule, &epsilon; = 3 and 2</p></div>
+          <div class="card stat base"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="4" y1="7" x2="40" y2="7" stroke="#1C1C1E" stroke-width="6" stroke-linecap="round"/></svg><div class="v">3.7%</div><p>No label: one-person firms</p></div>
+          <div class="card stat clear"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="4" y1="7" x2="40" y2="7" stroke="#FF3B30" stroke-width="4" stroke-dasharray="11 8" stroke-linecap="round"/></svg><div class="v">16.3%</div><p>Clear labels; 75.8% under 20</p></div>
+          <div class="card stat naive"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="4" y1="7" x2="40" y2="7" stroke="#FF9500" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/></svg><div class="v">4.5%</div><p>Naive: bump at 100 to 499</p></div>
+          <div class="card stat sif"><svg class="key" width="44" height="14" aria-hidden="true"><line x1="4" y1="7" x2="40" y2="7" stroke="#007AFF" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round"/></svg><div class="v">3.7%</div><p>SIF rule, &epsilon; = 3 and 2</p></div>
         </div>
       </div>
     </div>
@@ -239,6 +247,7 @@
 
 <!-- 9. Deployability crawl -->
 <section class="slide s9" data-time="30" aria-roledescription="slide" aria-label="Can it deploy? The CSP crawl">
+  <div class="bg v-data" aria-hidden="true"><i class="grid"></i></div>
   <p class="kicker">Can it deploy? &middot; CSP crawl, 12 September 2026</p>
   <h2>The vendor frame is allowed on almost 9 in 10 sites, and WebAssembly is rarely blocked.</h2>
   <div class="body">
@@ -259,6 +268,7 @@
 
 <!-- 10. What is predictable, limits and law -->
 <section class="slide s10" data-time="55" aria-roledescription="slide" aria-label="What is predictable, limits and law">
+  <div class="bg v-limits" aria-hidden="true"></div>
   <p class="kicker">What is predictable &middot; limits &middot; law</p>
   <h2>Organisation-level attributes are predictable; seniority has no published evidence. Consent is still required.</h2>
   <div class="body">
@@ -273,9 +283,9 @@
         <div class="lt r"><span class="dot" aria-hidden="true"></span><div class="what">Seniority<small>no evidence</small></div><div class="ev">No published evidence</div></div>
       </div>
       <div class="limits">
-        <div class="card lim p"><div class="big">Planned</div><p>A consented panel of 2,000 to 5,000 people.</p></div>
-        <div class="card lim w"><div class="big mono">&epsilon; &asymp; 12 jointly</div><p>Weak formal privacy, by our own label.</p></div>
-        <div class="card lim l"><div class="big">Consent still required</div><p>On-device is not an exemption.</p></div>
+        <div class="card lim p"><!--@svg:tile:calendar-check--><div><div class="big">Planned</div><p>A consented panel of 2,000 to 5,000 people.</p></div></div>
+        <div class="card lim w"><!--@svg:tile:sigma--><div><div class="big">&epsilon; &asymp; 12 jointly</div><p>Weak formal privacy, by our own label.</p></div></div>
+        <div class="card lim l"><!--@svg:tile:shield--><div><div class="big">Consent still required</div><p>On-device is not an exemption.</p></div></div>
       </div>
     </div>
   </div>
@@ -289,6 +299,7 @@
 
 <!-- 11. Takeaways -->
 <section class="slide s11" data-time="30" aria-roledescription="slide" aria-label="Takeaways">
+  <div class="bg v-hero" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
   <p class="kicker">Takeaways</p>
   <h2>Ordinary web content is enough for identity-free B2B cohorts.</h2>
   <div class="body">
@@ -313,6 +324,7 @@
 
 <!-- Backup divider -->
 <section class="slide s-divider" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup slides">
+  <div class="bg v-hero v-indigo" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
   <p class="kicker">Backup</p>
   <h2>Backup slides</h2>
   <ol>
@@ -330,8 +342,9 @@
 
 <!-- Backup: operating points -->
 <section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: operating points">
+  <div class="bg v-noise" aria-hidden="true"><i class="dots"></i></div>
   <p class="kicker">Backup &middot; operating points</p>
-  <h2>Each axis trades keep rate against leaked bits and linkage, at &epsilon; = 2, 3 and 4.</h2>
+  <h2>Each axis trades keep rate against leaked bits and linkage, at &epsilon;&nbsp;=&nbsp;2, 3 and 4.</h2>
   <div class="body">
     <div class="card tbl">
       <table>
@@ -358,6 +371,7 @@
 
 <!-- Backup: CSP crawl table -->
 <section class="slide bk dense" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: CSP crawl table">
+  <div class="bg v-data" aria-hidden="true"><i class="grid"></i></div>
   <p class="kicker">Backup &middot; CSP crawl</p>
   <h2>CSP deployment relevant to SIF, share of reachable sites.</h2>
   <div class="body">
@@ -388,6 +402,7 @@
 
 <!-- Backup: product cell vs per-axis noise -->
 <section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: product cell versus per-axis noise">
+  <div class="bg v-noise" aria-hidden="true"><i class="dots"></i></div>
   <p class="kicker">Backup &middot; why noise is per axis</p>
   <h2>Noise over all 4,000 joint cells keeps the true cell 0.5% of the time. Per axis, most values survive.</h2>
   <div class="body">
@@ -401,6 +416,7 @@
 
 <!-- Backup: budgets -->
 <section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: Heavy Ad budgets">
+  <div class="bg v-data" aria-hidden="true"><i class="grid"></i></div>
   <p class="kicker">Backup &middot; budgets</p>
   <h2>Chrome unloads heavy ad frames, so SIF keeps the model small and runs only while visible.</h2>
   <div class="body">
@@ -427,6 +443,7 @@
 
 <!-- Backup: integration -->
 <section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: integration">
+  <div class="bg v-arch" aria-hidden="true"><i class="nest n1"></i><i class="nest n2"></i><i class="nest n3"></i></div>
   <p class="kicker">Backup &middot; integration</p>
   <h2>Cohorts ride the ordinary bid request; attribution uses the click ID the buyer already has.</h2>
   <div class="body">
