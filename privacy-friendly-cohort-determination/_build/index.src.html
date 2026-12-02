@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy-Friendly Cohort Determination: AISSA 2026 talk</title>
+<meta name="description" content="Slides and speaker notes for the AISSA 2026 talk on SIF, the Sealed Inference Frame: coarse professional cohorts inferred in the browser and released as a noised, identity-free label. Full paper: arXiv:2609.36153.">
+<meta name="author" content="Om Shankar Tiwari, Navnit Shukla, Guanyu Wang, Akshay Jain">
+<meta name="robots" content="index,follow">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privacy-Friendly Cohort Determination: AISSA 2026 talk">
+<meta property="og:description" content="SIF infers coarse professional cohorts inside the browser and sends only a noised, identity-free label. Slides with speaker notes; full paper at arXiv:2609.36153.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a5fd0'/%3E%3Crect x='5' y='8' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='15' y='8' width='12' height='16' rx='2' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='19' y='12' width='5' height='8' rx='1' fill='none' stroke='%23fff' stroke-width='1.5' stroke-dasharray='2 1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="deck.css">
+<script src="deck.js" defer></script>
+</head>
+<body>
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+<main class="slides" id="slides" aria-roledescription="slide deck" aria-label="Privacy-Friendly Cohort Determination, AISSA 2026">
+
+<!-- 1. Title -->
+<section class="slide s-title" data-time="15" data-nofooter aria-roledescription="slide" aria-label="Title">
+  <div class="band">
+    <p class="venue">AISSA 2026 &middot; arXiv:2609.36153</p>
+    <h1>Privacy-Friendly Cohort Determination</h1>
+    <p class="sub">Sealed, CSP-Independent In-Browser ML Inference of Professional Segments<br>for Identity-Less Advertising</p>
+    <div class="authors">
+      <div class="author"><b>Om Shankar Tiwari</b><span>Google</span></div>
+      <div class="author"><b>Navnit Shukla</b><span>Snowflake Inc.</span></div>
+      <div class="author"><b>Guanyu Wang</b><span>TikTok</span></div>
+      <div class="author"><b>Akshay Jain</b><span>LinkedIn</span></div>
+    </div>
+  </div>
+  <div class="meta">
+    <a class="link" href="https://arxiv.org/abs/2609.36153">arxiv.org/abs/2609.36153</a>
+    <span class="lic">Full version with proofs, crawler and simulation &middot; CC BY 4.0</span>
+  </div>
+  <p class="indep">This work was carried out independently of the authors' employers and uses only public sources. The views are the authors' own.</p>
+  <aside class="notes">
+    <p>Hello, I'm Om Shankar Tiwari. This is joint work with Navnit Shukla, Guanyu Wang and Akshay Jain.</p>
+    <p>Our question is narrow. Can business advertising keep working without tracking anyone across sites, using only what a browser already allows?</p>
+  </aside>
+</section>
+
+<!-- 2. The problem, in plain words -->
+<section class="slide s2" data-time="75" aria-roledescription="slide" aria-label="The problem">
+  <p class="kicker">The problem</p>
+  <h2>Business ads want to know your job. That used to come from tracking you across sites, and that route is closing.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="ads">
+        <div class="card ad">
+          <div class="lbl">A consumer ad asks</div>
+          <div class="q">Does this person like running shoes?</div>
+        </div>
+        <div class="card ad b2b">
+          <div class="lbl">A business (B2B) ad asks</div>
+          <div class="q">Is this person a <b>director of engineering</b> at a <b>5,000-person software company</b>?</div>
+        </div>
+        <div class="old">
+          <div class="lbl">How it was learned: matching your identity</div>
+          <div class="join">
+            <div class="end">A cookie on the site you read</div>
+            <div class="link"><span>joined</span></div>
+            <div class="end">A profile at a platform that knows your job</div>
+          </div>
+        </div>
+      </div>
+      <div class="routes">
+        <h3>Why that is ending</h3>
+        <div class="card route">
+          <span class="x-badge" aria-hidden="true">&#x2715;</span>
+          <div class="name">Third-party cookies</div>
+          <div class="why">Blocked by default in Safari and Firefox</div>
+        </div>
+        <div class="card route">
+          <span class="x-badge" aria-hidden="true">&#x2715;</span>
+          <div class="name">Browser-made audience groups<small>Google's Privacy Sandbox cohort APIs</small></div>
+          <div class="why">Retired in <b>October 2025</b></div>
+        </div>
+        <div class="card route">
+          <span class="x-badge" aria-hidden="true">&#x2715;</span>
+          <div class="name">Labels that sites declare themselves<small>Seller Defined Audiences, with no checks</small></div>
+          <div class="why"><b>75%</b> failed the spec in a 2023 audit</div>
+        </div>
+        <div class="card route">
+          <span class="x-badge" aria-hidden="true">&#x2715;</span>
+          <div class="name">Guessing the company from your network address</div>
+          <div class="why">Finds <b>5 to 20%</b> of visitors at the office, <b>none</b> at home</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Let me start with what these ads want. A shoe brand wants to know if you like running shoes. A company selling to businesses wants something far more specific. Are you a director of engineering at a 5,000-person software company? Your seniority, your job function, the size of your employer and its industry.</p>
+    <p>Until now, that came from matching your identity. A cookie on the site you're reading got joined to a profile held by a platform that knows your job.</p>
+    <p>Look at the right side. That route is closing in four ways. Safari and Firefox block third-party cookies by default. Google's browser-based replacements, the Privacy Sandbox cohort APIs, were retired in October 2025. The industry's identity-free format lets sites declare audience labels themselves, with no checks, and a 2023 audit found 75 percent of those labels failed the specification. And the usual fallback, guessing the company from your network address, finds 5 to 20 percent of visitors on office networks, and none at home.</p>
+    <p>The question hasn't gone away. Only the old answer has.</p>
+  </aside>
+</section>
+
+<!-- 3. What we built and studied, in plain words -->
+<section class="slide s3" data-time="65" aria-roledescription="slide" aria-label="What we built and studied">
+  <p class="kicker">What we built and studied</p>
+  <h2>Your own browser makes a coarse guess, blurs it on purpose, and sends only the blurred label.</h2>
+  <div class="body">
+    <!--@svg:plainflow-->
+    <div class="tiles">
+      <div class="card tile"><div class="lbl">Crawl of real sites</div><div class="big">7,969 sites</div><p>plus 431 B2B publishers. Can it run where the ads run?</p></div>
+      <div class="card tile"><div class="lbl">Re-identification model</div><div class="big">150,000 employees</div><p>Can a label single someone out at work?</p></div>
+      <div class="card tile"><div class="lbl">The published evidence</div><div class="big">What is predictable?</div><p>Which job attributes can a browser predict at all?</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Here's what we built, in plain words. We call it SIF, the Sealed Inference Frame.</p>
+    <p>Your own browser does the work. It reads signals it already has, like screen size, languages and time zone, plus a coarse hint about the network you're on. From those it makes a rough guess at your work profile, like the director of engineering from the last slide.</p>
+    <p>Then it blurs that guess on purpose. Some answers get swapped at random, and the blur is the same every time you visit that site, so nobody can average it away. Only the blurred label is sent. No name, no ID. The raw signals never leave your device.</p>
+    <p>We also measured three things. Can this run on real websites? We crawled the top 10,000 sites and 454 business and news publishers. Can a label single someone out at work? We simulated 150,000 employees. And what can a browser actually predict? We went through the published evidence.</p>
+  </aside>
+</section>
+
+<!-- 4. Setting and three tiers -->
+<section class="slide s4" data-time="60" aria-roledescription="slide" aria-label="Three tiers">
+  <p class="kicker">Architecture &middot; three tiers</p>
+  <h2>The part that changes weekly has no network. The parts with network are small and pinned.</h2>
+  <div class="body">
+    <!--@svg:tiers-->
+  </div>
+  <aside class="notes">
+    <p>Now the technical part. SIF splits the vendor's code into three tiers. The part that changes often has no network, and the parts that have network are small enough to audit and pin.</p>
+    <p>On the left, T0 is a Prebid plug-in in the publisher's page. It reads consent and the publisher's own ID, and puts the final label into the bid request.</p>
+    <p>In the middle, T1 is an iframe on the vendor's own origin. It fetches the hash-pinned model and a coarse IP context, reads device signals, and applies the noise.</p>
+    <p>On the right, T2 is a sealed worker. The model runs here, in WebAssembly, with no network at all.</p>
+    <p>Now look at the red box. Device signals, those signals fused with the IP context, and the model's raw output never leave the browser. What leaves is one noised label, in the ordinary bid request.</p>
+  </aside>
+</section>
+
+<!-- 5. Why an iframe, zero egress, covert-channel bound -->
+<section class="slide s5" data-time="80" aria-roledescription="slide" aria-label="Why an iframe, and the covert-channel bound">
+  <p class="kicker">Why an iframe &middot; zero egress</p>
+  <h2>Only a cross-origin iframe gets its own policy. A sealed worker inside it caps a hostile model at about 5 bits a week.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card ctx">
+        <h3>Who writes each context's security policy (CSP)?</h3>
+        <div class="row pub"><div class="c">Script injected into the page, <code>eval</code>, <code>WebAssembly.compile</code></div><div class="p">publisher's policy</div></div>
+        <div class="row pub"><div class="c"><code>srcdoc</code>, <code>about:blank</code>, <code>blob:</code> or <code>data:</code> frame</div><div class="p">publisher's policy, cloned</div></div>
+        <div class="row pub"><div class="c">Worker created from the page</div><div class="p">publisher's policy, or gated by it</div></div>
+        <div class="row ven"><div class="c">iframe navigated to the vendor's origin <span class="tag">T1</span></div><div class="p">vendor's own headers; the publisher's only lever is <code>frame-src</code></div></div>
+        <div class="row sealed"><div class="c"><code>new Worker()</code> inside T1 <span class="tag">T2</span></div><div class="p">its own response: <code>default-src 'none'</code>, sealed</div></div>
+        <p class="prop"><b>Proposition 1.</b> Third-party script gets a policy it authors if and only if it navigates a child frame to a non-local URL on an origin it controls.</p>
+      </div>
+      <div class="card seal">
+        <h3>T2, the sealed worker</h3>
+        <div class="csp">default-src 'none';<br>script-src 'wasm-unsafe-eval'</div>
+        <div class="blocked" aria-label="Blocked in the sealed worker">
+          <span>fetch</span><span>XHR</span><span>WebSocket</span>
+          <span>EventSource</span><span>beacon</span><span>import()</span>
+          <span>importScripts</span><span>navigation</span><span>WebRTC</span>
+        </div>
+        <p class="inmsg">Every input arrives by <code>postMessage</code>.</p>
+        <div class="bound">
+          <div class="pl"><b>Proposition 2.</b> Bounded covert channel</div><div class="f">B = &Sigma;<sub>a</sub> log<sub>2</sub>C<sub>a</sub> &minus; H(p<sub>a</sub>, q<sub>a</sub>, &hellip;, q<sub>a</sub>)</div>
+          <div class="hero">&asymp; 5.3 bits <small>per site per week at &epsilon; = 3</small></div>
+          <div class="sum">1.24 + 1.34 + 1.45 + 1.26</div>
+          <p>An 18-bit fingerprint would take more than three weeks on one site.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Why an iframe? SDK authors know the folklore that the iframe trick works where WebAssembly is blocked. We make it precise.</p>
+    <p>The left side lists every context third-party script can open from a publisher's page. Script in the page, srcdoc and blob frames, workers made from the page: all keep the publisher's security policy, or are gated by it. Only the blue row is different. An iframe navigated to the vendor's own origin takes its policy from the vendor's own headers. Proposition 1 says this is necessary as well as sufficient. So the one publisher setting that matters is frame-src, which publishers already open because ads render in frames.</p>
+    <p>Inside that frame we can do something a document can't do: seal a worker. Served with default-src none, it has no fetch, no sockets, no beacons, no imports, no navigation and no WebRTC.</p>
+    <p>That lets us bound a malicious model. Its only output is one label, and T1 adds the noise, not the model. Proposition 2 gives at most about 5.3 bits per site per week at epsilon 3. An 18-bit fingerprint would take more than three weeks.</p>
+  </aside>
+</section>
+
+<!-- 6. Four axes and org-conditional suppression -->
+<section class="slide s6" data-time="65" aria-roledescription="slide" aria-label="What is inferred, and when to stay silent">
+  <p class="kicker">What is inferred &middot; when to stay silent</p>
+  <h2>Four coarse axes. Suppression is decided per organisation class, never per person.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card axes">
+        <h3>Four axes buyers already target</h3>
+        <div class="axis"><div class="a">Seniority</div><div class="n">5</div><div class="v">bands: individual contributor, manager, director, VP, executive or owner</div></div>
+        <div class="axis"><div class="a">Function</div><div class="n">10</div><div class="v">groups, from 26 job functions</div></div>
+        <div class="axis"><div class="a">Size</div><div class="n">4</div><div class="v">buckets: 1 to 50, 51 to 500, 501 to 5,000, 5,001+</div></div>
+        <div class="axis"><div class="a">Industry</div><div class="n">~20</div><div class="v">top-level groups</div></div>
+        <div class="model">
+          <span class="f">p(S,F|x) = &Sigma;<sub>o</sub> p(o|x<sub>ip</sub>) &middot; p(S,F|o,x<sub>dev</sub>,x<sub>ctx</sub>)</span>
+          Organisation head: largely a lookup on a coarse IP context, which never holds the address or a company name. Person head: under 500 KB, on the device. No job titles.
+        </div>
+      </div>
+      <div class="supp">
+        <div class="card rule">
+          <div class="f">keep v if n<sub>min</sub>(o) &middot; &pi;<sub>a</sub>(v | o) &ge; k</div>
+          <p>If one value or none survives, nobody in class o sends axis a. Never decided on the person's own value.</p>
+        </div>
+        <div class="pair">
+          <div class="card net corp">
+            <div class="lbl">k = 30 &middot; office</div>
+            <div class="where">40-person firm</div>
+            <ul>
+              <li><span class="ok-badge" aria-hidden="true">&#x2713;</span>Industry</li>
+              <li class="off"><span class="x-badge" aria-hidden="true">&#x2715;</span>Seniority</li>
+              <li class="off"><span class="x-badge" aria-hidden="true">&#x2715;</span>Function</li>
+              <li class="off"><span class="x-badge" aria-hidden="true">&#x2715;</span>Size</li>
+            </ul>
+            <div class="res">Industry only</div>
+          </div>
+          <div class="card net home">
+            <div class="lbl">k = 30 &middot; home</div>
+            <div class="where">Same person</div>
+            <ul>
+              <li><span class="ok-badge" aria-hidden="true">&#x2713;</span>Industry</li>
+              <li><span class="ok-badge" aria-hidden="true">&#x2713;</span>Seniority</li>
+              <li><span class="ok-badge" aria-hidden="true">&#x2713;</span>Function</li>
+              <li><span class="ok-badge" aria-hidden="true">&#x2713;</span>Size</li>
+            </ul>
+            <div class="res">May get all four axes</div>
+          </div>
+        </div>
+        <p class="inverse">The inverse of reverse-IP vendors: most careful exactly where they are most confident.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>What do we infer? Four coarse axes that match what a B2B buyer already targets: seniority in five bands, function in ten groups, company size in four buckets, and about twenty industries. Never job titles. Inside a known company, a title is often unique.</p>
+    <p>The model splits the organisation level, mostly a lookup on the coarse IP context, from the person level, a small on-device model under 500 kilobytes.</p>
+    <p>Now the key privacy idea. Global k-anonymity is the wrong guarantee, because the observer also sees an IP that may already name the employer. So suppression is decided per organisation class, never per person.</p>
+    <p>Look at the example. With k equal to 30, the floor LinkedIn already applies before reporting a segment, a 40-person firm's office address gets industry only. The same person at home may get all four axes. That's the inverse of reverse-IP vendors. We're most careful exactly where they're most confident.</p>
+  </aside>
+</section>
+
+<!-- 7. The privacy mechanism, with the epsilon toggle -->
+<section class="slide s7" data-time="65" aria-roledescription="slide" aria-label="The privacy mechanism">
+  <p class="kicker">The privacy mechanism</p>
+  <h2>Memoised randomised response, keyed to the publisher's own ID: no averaging, no new linkability.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card mech">
+        <h3>Per axis, in T1</h3>
+        <div class="code">r = PRF<sub>k<sub>s</sub></sub>(id &#x2016; axis &#x2016; value)<br><span class="c">emit the true value if</span> r &lt; p<span class="c">, else another value</span></div>
+        <ol>
+          <li><div><b>&epsilon;-LDP</b> for each emitted value.</div></li>
+          <li><div><b>No averaging.</b> Same ID, same answer on every request: at most &epsilon; per distinct true value.</div></li>
+          <li><div><b>No new linkability.</b> Same ID gives an identical label; a new ID gives an independent one. It cannot bridge a reset.</div></li>
+          <li><div><b>Cross-site linkage advantage</b> (p &minus; q)<sup>2</sup>(1 &minus; &Sigma;&pi;<sub>i</sub><sup>2</sup>): 0.50 for seniority at &epsilon; = 3. Not small, and we say so.</div></li>
+        </ol>
+        <p class="none">No publisher ID, opted out, or no consent: SIF emits nothing.</p>
+      </div>
+      <div class="card eps-widget" data-eps-widget>
+        <div class="eps-head">
+          <h3>Operating points</h3>
+          <div class="seg" role="group" aria-label="Per-axis privacy budget epsilon">
+            <button type="button" data-eps="2" aria-pressed="false">&epsilon; = 2</button><button type="button" data-eps="3" aria-pressed="true">&epsilon; = 3</button><button type="button" data-eps="4" aria-pressed="false">&epsilon; = 4</button>
+          </div>
+        </div>
+        <table class="eps-table">
+          <caption class="sr-only">Keep probability, covert-channel capacity and linkage advantage per axis at the selected epsilon</caption>
+          <thead><tr><th scope="col">Axis</th><th scope="col">C</th><th scope="col">keep p</th><th scope="col">capacity<br>(bits)</th><th scope="col">linkage<br>advantage</th></tr></thead>
+          <tbody>
+            <tr data-axis="size" data-c="4"><th scope="row">Size</th><td>4</td><td><span class="pcell"><span class="bar"><i style="width:87%"></i></span><span class="pval">0.87</span></span></td><td class="cap">1.24</td><td class="adv">0.51</td></tr>
+            <tr data-axis="seniority" data-c="5" class="hl"><th scope="row">Seniority</th><td>5</td><td><span class="pcell"><span class="bar"><i style="width:83%"></i></span><span class="pval">0.83</span></span></td><td class="cap">1.34</td><td class="adv">0.50</td></tr>
+            <tr data-axis="function" data-c="10"><th scope="row">Function</th><td>10</td><td><span class="pcell"><span class="bar"><i style="width:69%"></i></span><span class="pval">0.69</span></span></td><td class="cap">1.45</td><td class="adv">0.39</td></tr>
+            <tr data-axis="industry" data-c="20"><th scope="row">Industry</th><td>20</td><td><span class="pcell"><span class="bar"><i style="width:51%"></i></span><span class="pval">0.51</span></span></td><td class="cap">1.26</td><td class="adv">0.23</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="3" class="totlbl">Covert-channel bound B,<br>bits per site per week</td><td class="tot">&asymp; 5.3</td><td></td></tr></tfoot>
+        </table>
+        <p class="eps-foot">p = e<sup>&epsilon;</sup> / (e<sup>&epsilon;</sup> + C &minus; 1)<br>capacity = log<sub>2</sub>C &minus; H(p, q, &hellip;, q)<br>advantage = (p &minus; q)<sup>2</sup>(1 &minus; 1/C), uniform prior</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Next, the noise. A label sent in the clear is a disclosure. A label re-noised on every request can simply be averaged. So each axis goes through randomised response, with the coin memoised and keyed to the publisher's own ID. Same ID, same true value, same output, every time.</p>
+    <p>That gives four proved properties. Each value is epsilon locally differentially private. There's no averaging. There's no new linkability: the label adds nothing to the ID already in the request, and it can't bridge an ID reset. And the cross-site linkage advantage has a closed form: 0.50 for seniority at epsilon 3. That's not small, and we say so.</p>
+    <p>The table on the right is live. I'll switch between epsilon 2, 3 and 4. You see the keep probability, the bits each axis can carry, and the linkage advantage. At 3, the capacities add up to the 5.3 bits from before.</p>
+    <p>No publisher ID, or no consent: SIF sends nothing.</p>
+  </aside>
+</section>
+
+<!-- 8. Re-identification inside the company -->
+<section class="slide s8" data-time="75" aria-roledescription="slide" aria-label="Re-identification inside the company">
+  <p class="kicker">Re-identification inside the company</p>
+  <h2>Noise alone can single people out. Per-class suppression returns exactly the baseline.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card chart"><!--@svg:reid--></div>
+      <div class="stats">
+        <div class="card stat"><svg class="key" width="40" height="14" aria-hidden="true"><line x1="2" y1="7" x2="38" y2="7" stroke="#15171c" stroke-width="6" stroke-linecap="round"/></svg><div class="v">3.7%</div><p>Company known, no label: those in single-person firms.</p></div>
+        <div class="card stat"><svg class="key" width="40" height="14" aria-hidden="true"><line x1="2" y1="7" x2="38" y2="7" stroke="#c1352b" stroke-width="4" stroke-dasharray="10 6"/></svg><div class="v">16.3%</div><p>Seniority and function in the clear; 75.8% in firms under 20.</p></div>
+        <div class="card stat"><svg class="key" width="40" height="14" aria-hidden="true"><line x1="3" y1="7" x2="38" y2="7" stroke="#c98400" stroke-width="4" stroke-dasharray="1 7" stroke-linecap="round"/></svg><div class="v">4.5%</div><p>Naive noise over all values; bump in firms of 100 to 499.</p></div>
+        <div class="card stat sif"><svg class="key" width="40" height="14" aria-hidden="true"><line x1="2" y1="7" x2="38" y2="7" stroke="#1a5fd0" stroke-width="4" stroke-dasharray="12 6"/></svg><div class="v">3.7%</div><p>SIF rule at &epsilon; = 3 and &epsilon; = 2: exactly the baseline.</p></div>
+        <p class="src">Closed form over 150,000 employees.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Can the label single someone out inside their company? We computed this in closed form over 150,000 employees, with company sizes following the U.S. employment distribution.</p>
+    <p>The black line is the baseline. If the company is known and there's no label, 3.7 percent of employees are unique: people in one-person firms.</p>
+    <p>Send seniority and function in the clear, the red line, and 16.3 percent are unique. In firms under 20, it's 75.8 percent.</p>
+    <p>Now the surprise, in the zoom. The intuitive fix is to stay silent if my own cell is small, and add noise over all values. That gives 4.5 percent, with a bump in firms of 100 to 499. A flipped coin lands on a value nobody else in the company sends, so the noise creates unique records.</p>
+    <p>SIF's rule, the blue line, sits exactly on the baseline: 3.7 percent at epsilon 3 and at epsilon 2.</p>
+    <p>So randomised response protects the attribute, but it doesn't protect against singling out, and it can make it worse. Suppression does, as long as the decision never depends on the person it protects.</p>
+  </aside>
+</section>
+
+<!-- 9. Deployability crawl -->
+<section class="slide s9" data-time="25" aria-roledescription="slide" aria-label="Can it deploy? The CSP crawl">
+  <p class="kicker">Can it deploy? &middot; CSP crawl, 12 September 2026</p>
+  <h2>The vendor frame is allowed on almost 9 in 10 sites, and WebAssembly is rarely blocked.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card chart"><!--@svg:crawl--></div>
+      <div class="side">
+        <div class="card"><div class="big">a fifth, a third</div><p>Share of the sites where page WebAssembly fails that the frame rescues: roughly a fifth of Tranco sites and a third of publishers.</p></div>
+        <div class="card"><p class="method">Headless Chromium loaded each front page and compiled a minimal WebAssembly module in it. Tranco top 10,000: 7,969 reachable. 454 business, technology and news publishers: 431 reachable.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Is it deployable? We crawled the Tranco top 10,000 and 454 business and news publishers in September 2026, and actually compiled a WebAssembly module in each page. Page WebAssembly fails on 3.7 percent of top sites and 4.9 percent of publishers. The vendor frame is allowed on 88.8 and 86.8 percent. So the frame is allowed almost everywhere, and the architecture is deployable today.</p>
+  </aside>
+</section>
+
+<!-- 10. What is predictable, limits and law -->
+<section class="slide s10" data-time="50" aria-roledescription="slide" aria-label="What is predictable, limits and law">
+  <p class="kicker">What is predictable &middot; limits &middot; law</p>
+  <h2>Organisation-level attributes are predictable; seniority has no published evidence. Consent is still required.</h2>
+  <div class="body">
+    <div class="grid">
+      <div class="card pred">
+        <h3>What the published evidence supports</h3>
+        <div class="lt g"><span class="dot" aria-hidden="true"></span><div class="what">Organisation type<small>yes</small></div><div class="ev">Essentially all traffic, from AS type and IP-to-company data</div></div>
+        <div class="lt a"><span class="dot" aria-hidden="true"></span><div class="what">Named organisation<small>partly</small></div><div class="ev">10 to 25% of U.S. B2B human sessions, office networks only</div></div>
+        <div class="lt g"><span class="dot" aria-hidden="true"></span><div class="what">Industry<small>yes</small></div><div class="ev">About 88% on 13 classes, once the organisation resolves</div></div>
+        <div class="lt a"><span class="dot" aria-hidden="true"></span><div class="what">Size class<small>plausible</small></div><div class="ev">AUC about 0.7 from IP allocation type alone</div></div>
+        <div class="lt r"><span class="dot" aria-hidden="true"></span><div class="what">Function<small>no evidence</small></div><div class="ev">No passive-signal evidence</div></div>
+        <div class="lt r"><span class="dot" aria-hidden="true"></span><div class="what">Seniority<small>no evidence</small></div><div class="ev">No published evidence at all</div></div>
+      </div>
+      <div class="limits">
+        <div class="card lim p"><div class="big">Planned: a consented panel</div><p>2,000 to 5,000 people will test the person-level axes. A negative result would be good news for privacy.</p></div>
+        <div class="card lim w"><div class="big mono">&epsilon; &asymp; 12 jointly</div><p>Four axes at &epsilon; = 3 under basic composition. Weak formal privacy, by our own label. The structural protections carry the design.</p></div>
+        <div class="card lim l"><div class="big">On-device is not a consent exemption</div><p>EDPB Guidelines 2/2023 cover any derivation of device information passed to a third party. SIF is consent-gated, honours Global Privacy Control, and marks seniority and function ineligible for housing, employment and credit ads.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>What can actually be predicted? Organisation type, for essentially all traffic. A named organisation for 10 to 25 percent of U.S. B2B sessions, on office networks only. Industry at about 88 percent once the organisation resolves. For function there's no passive-signal evidence, and for seniority, none at all. A consented panel study will test those. A negative result would be good news for privacy: your device doesn't leak your seniority.</p>
+    <p>Two honest limits. Four axes at epsilon 3 make about epsilon 12 jointly. We call that weak formal privacy ourselves; the structural protections carry the design. And on-device isn't a consent exemption. SIF runs only with consent, honours Global Privacy Control, and keeps seniority and function out of housing, employment and credit ads.</p>
+  </aside>
+</section>
+
+<!-- 11. Takeaways -->
+<section class="slide s11" data-time="25" aria-roledescription="slide" aria-label="Takeaways">
+  <p class="kicker">Takeaways</p>
+  <h2>Ordinary web content is enough for identity-free B2B cohorts.</h2>
+  <div class="body">
+    <div class="three">
+      <div class="card tk"><div class="lbl">1 &middot; Platform</div><div class="head">Only a navigated cross-origin iframe gets a policy it writes itself.</div><p>A sealed worker inside it caps even a hostile model at about 5.3 bits per site per week.</p></div>
+      <div class="card tk"><div class="lbl">2 &middot; Privacy</div><div class="head">Randomised response protects the attribute, but not against singling out.</div><p>Suppression decided per organisation class returns exactly the 3.7% baseline.</p></div>
+      <div class="card tk"><div class="lbl">3 &middot; Honesty</div><div class="head">Organisation-level attributes are predictable; seniority has no published evidence.</div><p>A weak classifier is a privacy feature. On-device still needs consent.</p></div>
+    </div>
+    <div class="end">
+      <div><a class="link" href="https://arxiv.org/abs/2609.36153">arxiv.org/abs/2609.36153</a><div class="sub">Full version: all proofs, the crawler, the simulation, a reference implementation</div></div>
+      <div class="thanks">Thank you. Questions?</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>To close. The browser-native path to privacy-preserving cohorts closed in 2025. What's left is ordinary web content, and we argue it's enough: no identity, no new linkability, a few bits per site per week even from a hostile model, and suppression where reverse-IP vendors are most confident.</p>
+    <p>The full version is arXiv 2609.36153. Thank you. I'm happy to take questions.</p>
+  </aside>
+</section>
+
+<!-- Backup divider -->
+<section class="slide s-divider" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup slides">
+  <p class="kicker">Backup</p>
+  <h2>Backup slides</h2>
+  <ol>
+    <li>Operating points at &epsilon; = 2, 3, 4</li>
+    <li>CSP crawl, all rows</li>
+    <li>Product cell versus per-axis noise</li>
+    <li>Heavy Ad budgets</li>
+    <li>Integration: OpenRTB and attribution</li>
+  </ol>
+  <aside class="notes">
+    <p>Backup slides. Jump here only if a question needs one.</p>
+  </aside>
+</section>
+
+<!-- Backup 1: operating points -->
+<section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: operating points">
+  <p class="kicker">Backup &middot; operating points</p>
+  <h2>Each axis trades keep rate against leaked bits and linkage, at &epsilon; = 2, 3 and 4.</h2>
+  <div class="body">
+    <div class="card tbl">
+      <table>
+        <caption class="sr-only">Operating points of the per-axis mechanism</caption>
+        <thead>
+          <tr class="grp"><th></th><th colspan="3">&epsilon; = 2</th><th colspan="3">&epsilon; = 3</th><th colspan="3">&epsilon; = 4</th></tr>
+          <tr><th scope="col">Axis (C)</th><th scope="col">p</th><th scope="col">cap.</th><th scope="col">adv.</th><th scope="col">p</th><th scope="col">cap.</th><th scope="col">adv.</th><th scope="col">p</th><th scope="col">cap.</th><th scope="col">adv.</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Size (4)</th><td>.71</td><td>.68</td><td>.28</td><td class="e3">.87</td><td class="e3">1.24</td><td class="e3">.51</td><td>.95</td><td>1.62</td><td>.65</td></tr>
+          <tr><th scope="row">Seniority (5)</th><td>.65</td><td>.68</td><td>.25</td><td class="e3">.83</td><td class="e3">1.34</td><td class="e3">.50</td><td>.93</td><td>1.83</td><td>.67</td></tr>
+          <tr><th scope="row">Function (10)</th><td>.45</td><td>.59</td><td>.14</td><td class="e3">.69</td><td class="e3">1.45</td><td class="e3">.39</td><td>.86</td><td>2.29</td><td>.64</td></tr>
+          <tr><th scope="row">Industry (20)</th><td>.28</td><td>.41</td><td>.06</td><td class="e3">.51</td><td class="e3">1.26</td><td class="e3">.23</td><td>.74</td><td>2.40</td><td>.50</td></tr>
+        </tbody>
+      </table>
+      <p class="note">p: probability of emitting the true value. cap.: covert-channel capacity per emission, in bits. adv.: linkage advantage under a uniform prior. Full version, Table II.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>These are the operating points from Table II of the full version. At epsilon 2, seniority keeps its true value 65 percent of the time and the linkage advantage drops to 0.25. At epsilon 4, it's 93 percent and 0.67. A deployment that wants stronger formal privacy moves left, at a utility cost.</p>
+  </aside>
+</section>
+
+<!-- Backup 2: CSP crawl table -->
+<section class="slide bk dense" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: CSP crawl table">
+  <p class="kicker">Backup &middot; CSP crawl</p>
+  <h2>CSP deployment relevant to SIF, share of reachable sites.</h2>
+  <div class="body">
+    <div class="card tbl">
+      <table>
+        <caption class="sr-only">CSP deployment relevant to SIF</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Tranco 10k</th><th scope="col">B2B and news</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Reachable sites (n)</th><td>7,969</td><td>431</td></tr>
+          <tr><th scope="row">Any enforced CSP</th><td>33.7%</td><td>52.7%</td></tr>
+          <tr><th scope="row"><code>script-src</code> or <code>default-src</code> present</th><td>17.4%</td><td>24.4%</td></tr>
+          <tr><th scope="row">&nbsp;&nbsp;&nbsp;lacking <code>unsafe-eval</code> and <code>wasm-unsafe-eval</code></th><td>3.8%</td><td>5.3%</td></tr>
+          <tr><th scope="row">Page-context Wasm blocked (dynamic probe)</th><td>3.7%</td><td>4.9%</td></tr>
+          <tr class="hl"><th scope="row">Vendor frame permitted (<code>frame-src</code> chain)</th><td>88.8%</td><td>86.8%</td></tr>
+          <tr><th scope="row">Cross-origin module worker permitted</th><td>85.9%</td><td>81.7%</td></tr>
+          <tr><th scope="row">Wasm blocked, frame permitted (SIF rescues)</th><td>0.8%</td><td>1.6%</td></tr>
+          <tr><th scope="row">Wasm blocked, frame blocked (SIF inert)</th><td>2.9%</td><td>3.2%</td></tr>
+          <tr><th scope="row"><code>wasm-unsafe-eval</code> present</th><td>1.1%</td><td>1.6%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Static classification and the dynamic probe disagree on 12 of 7,969 and 2 of 431 sites. Full version, Table I.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>The full crawl table. 33.7 percent of top sites and 52.7 percent of the publishers enforce some CSP, but very few block WebAssembly, and the vendor frame is permitted on almost nine in ten. We decided "Wasm blocked" by compiling a module in each page, not just by parsing the policy. Static and dynamic results disagree on 12 of 7,969 and 2 of 431 sites.</p>
+  </aside>
+</section>
+
+<!-- Backup 3: product cell vs per-axis noise -->
+<section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: product cell versus per-axis noise">
+  <p class="kicker">Backup &middot; why noise is per axis</p>
+  <h2>Noise over all 4,000 joint cells keeps the true cell 0.5% of the time. Per axis, most values survive.</h2>
+  <div class="body">
+    <div class="card tbl"><!--@svg:percell--></div>
+  </div>
+  <aside class="notes">
+    <p>Why noise per axis and not on the product cell? Five times ten times four times twenty is 4,000 joint cells. At epsilon 3, randomised response over all of them keeps the true cell 0.5 percent of the time. Per axis, it keeps seniority 83 percent, function 69, size 87 and industry 51.</p>
+  </aside>
+</section>
+
+<!-- Backup 4: budgets -->
+<section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: Heavy Ad budgets">
+  <p class="kicker">Backup &middot; budgets</p>
+  <h2>Chrome unloads heavy ad frames, so SIF keeps the model small and runs only while visible.</h2>
+  <div class="body">
+    <div class="limits3">
+      <div class="card lim"><div class="big">4 MiB</div><p>of network bytes</p></div>
+      <div class="card lim"><div class="big">15 s</div><p>of CPU in any 30 s window</p></div>
+      <div class="card lim"><div class="big">60 s</div><p>of CPU in total</p></div>
+    </div>
+    <p class="cap">Chrome's Heavy Ad Intervention unloads an ad-tagged frame that exceeds any of these limits.</p>
+    <div class="card box wide">
+      <h3>What SIF does</h3>
+      <div class="meter"><div class="lab"><span>Model on the wire: <b>&le; 1 MiB</b> of the 4 MiB network limit</span></div><div class="track"><div class="fill" style="width:25%"></div></div></div>
+      <ul>
+        <li>Person head under 500 KB, quantised to 8 bits</li>
+        <li>Inference only while the frame is visible; auctions served from the memo table</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Chrome unloads an ad frame that uses more than 4 MiB of network, 15 seconds of CPU in any 30-second window, or 60 seconds in total. So SIF budgets the model at 1 MiB or less on the wire, runs inference only while the frame is visible, and serves auctions from the memo table.</p>
+  </aside>
+</section>
+
+<!-- Backup 5: integration -->
+<section class="slide bk" data-backup data-time="0" aria-roledescription="slide" aria-label="Backup: integration">
+  <p class="kicker">Backup &middot; integration</p>
+  <h2>Cohorts ride the ordinary bid request; attribution uses the click ID the buyer already has.</h2>
+  <div class="body">
+    <!--@svg:parties-->
+  </div>
+  <aside class="notes">
+    <p>On the supply side, the cohort rides OpenRTB user.data under a vendor segtax, with the model version in segclass and the noise parameters in ext.noise, so buyers can de-bias in aggregate. Nothing goes in user.eids.</p>
+    <p>On the demand side, LinkedIn's click identifier, li_fat_id, is stored by the advertiser's tag as a first-party cookie for 30 days. SIF records the bid-time cohort for that click on the server, and reports by cohort under the existing floors: 300 in total, 30 per segment. SharedID and li_fat_id live on different sites and are never joined.</p>
+  </aside>
+</section>
+
+</main>
+<div class="progress" aria-hidden="true"><i></i></div>
+<button class="nav-zone prev" type="button" aria-label="Previous slide"></button>
+<button class="nav-zone next" type="button" aria-label="Next slide"></button>
+</div>
+</div>
+<div class="notes-panel" id="notes-panel" role="region" aria-label="Speaker notes"></div>
+<div class="blackout" aria-hidden="true"></div>
+<div class="goto" id="goto" role="status"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <button type="button" class="close" data-close>Close (Esc)</button>
+  <h2>Keyboard shortcuts</h2>
+  <div class="help-grid">
+    <div><kbd>&rarr;</kbd><kbd>Space</kbd><kbd>PgDn</kbd></div><div>Next slide</div>
+    <div><kbd>&larr;</kbd><kbd>Shift+Space</kbd><kbd>PgUp</kbd></div><div>Previous slide</div>
+    <div><kbd>Home</kbd><kbd>End</kbd></div><div>First or last slide</div>
+    <div><kbd>4</kbd><kbd>Enter</kbd></div><div>Go to slide 4 (backup slides start at 12)</div>
+    <div><kbd>N</kbd></div><div>Speaker notes under the slide</div>
+    <div><kbd>P</kbd></div><div>Presenter window: current and next slide, notes, timers (stays in sync)</div>
+    <div><kbd>O</kbd></div><div>Overview of all slides</div>
+    <div><kbd>F</kbd></div><div>Fullscreen</div>
+    <div><kbd>B</kbd><kbd>.</kbd></div><div>Black screen</div>
+    <div><kbd>?</kbd></div><div>This help</div>
+    <div><kbd>Esc</kbd></div><div>Close overlays</div>
+  </div>
+  <p style="font:16px/1.5 var(--sans);color:#b6bdc8;margin-top:24px">Swipe on touch screens; click the left or right edge of the slide. Add <code>?print-notes</code> to the address to print slides with their notes.</p>
+</div>
+<div class="overlay" id="overview" role="dialog" aria-modal="true" aria-label="Slide overview">
+  <button type="button" class="close" data-close>Close (Esc)</button>
+  <h2>All slides</h2>
+  <div class="ov-grid" id="ov-grid"></div>
+</div>
+<div class="print-pages" id="print-pages" aria-hidden="true"></div>
+<p class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></p>
+<noscript>JavaScript is off: slides cannot be navigated. Printing still shows every slide.</noscript>
+</body>
+</html>
