@@ -15,6 +15,7 @@ Open a deck and press `?` for the keys. The main ones:
 - Right, Left, Space, Page Down, Page Up: next and previous slide (works with presentation clickers).
 - `P`: presenter window with notes, the next slide and a timer, kept in step with the audience window.
 - `N`: notes under the slide. `O`: overview. `F`: full screen. `B`: black screen.
+- Add `?script` to a deck's URL for the speaker script: each slide's thumbnail, timing and words to say, ready to print. It is built from the same notes the presenter window shows.
 
 To export a PDF, open the deck and print to PDF in landscape. Add `?print-notes` to the URL to include the notes.
 

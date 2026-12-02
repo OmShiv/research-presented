@@ -1,5 +1,6 @@
 /* Slide deck runtime. Plain JavaScript, no dependencies, no network requests.
  * Audience view: index.html#/4. Presenter view: index.html?presenter#/4 (opened with P).
+ * Script view: index.html?script, a readable document built from the same notes.
  * The two windows stay in sync through BroadcastChannel, with localStorage events and
  * window.postMessage as fallbacks.
  */
@@ -11,6 +12,7 @@
   var body = doc.body;
   var params = new URLSearchParams(win.location.search);
   var isPresenter = params.has('presenter');
+  var isScript = params.has('script');
   var printNotes = params.has('print-notes');
 
   var STAGE_W = 1600;
@@ -51,7 +53,7 @@
   function labelOf(i) {
     if (i < mainCount) return (i + 1) + ' / ' + mainCount;
     if (i === mainCount) return 'Backup';
-    return 'Backup ' + (i - mainCount) + ' / ' + backupCount;
+    return 'Backup ' + (i - mainCount) + ' / ' + backupCount + ' \u00b7 slide ' + (i + 1);
   }
   function fmt(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -200,7 +202,7 @@
     try { if (win.opener && !win.opener.closed) win.opener.postMessage(msg, '*'); } catch (e4) { /* ignore */ }
   }
   function receive(m) {
-    if (!m || !m.__sifDeck || m.from === myId) return;
+    if (isScript || !m || !m.__sifDeck || m.from === myId) return;
     if (lastSeen[m.from] && m.seq <= lastSeen[m.from]) return; /* duplicate from another channel */
     lastSeen[m.from] = m.seq;
     if (m.type === 'hello') { if (isPresenter) send({ type: 'state' }); return; } /* the presenter is the reference */
@@ -252,7 +254,7 @@
     var m = /^#\/?(\d+)/.exec(win.location.hash || '');
     return m ? clamp(parseInt(m[1], 10) - 1) : 0;
   }
-  win.addEventListener('hashchange', function () { goto(indexFromHash()); });
+  win.addEventListener('hashchange', function () { if (!isScript) goto(indexFromHash()); });
 
   /* ---------- scaling (audience view) ---------- */
   function layout() {
@@ -403,7 +405,7 @@
 
   /* ---------- keyboard ---------- */
   doc.addEventListener('keydown', function (e) {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (isScript || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     var t = e.target;
     var tag = t && t.tagName;
     if (t && (t.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) return;
@@ -523,6 +525,7 @@
           '<button type="button" data-act="pause">Pause</button>' +
           '<button type="button" data-act="reset">Reset</button>' +
           '<button type="button" data-act="black">Black</button>' +
+          '<button type="button" data-act="script">Script</button>' +
           '<button type="button" data-act="smaller" aria-label="Smaller notes">A−</button>' +
           '<button type="button" data-act="bigger" aria-label="Larger notes">A+</button>' +
           '<button type="button" data-act="prev" aria-label="Previous slide">←</button>' +
@@ -553,6 +556,7 @@
       if (act === 'pause') togglePause(b);
       else if (act === 'reset') resetTimer();
       else if (act === 'black') setBlack(!black);
+      else if (act === 'script') openScript();
       else if (act === 'smaller') notesFont(-2);
       else if (act === 'bigger') notesFont(2);
       else if (act === 'prev') prev();
@@ -645,6 +649,77 @@
     try { win.sessionStorage.setItem('sif-deck-timer', JSON.stringify({ start: timer.start })); } catch (e) { /* ignore */ }
   }
 
+  function openScript() {
+    var base = win.location.href.split('#')[0].split('?')[0];
+    try { win.open(base + '?script#script-' + (cur + 1), '_blank', 'noopener'); } catch (e) { /* pop-up blocked */ }
+  }
+
+  /* ---------- script view (?script) ---------- */
+  function spokenWords(html) {
+    var box = doc.createElement('div');
+    box.innerHTML = html;
+    var drop = box.querySelectorAll('.anchor, .cue');
+    for (var k = 0; k < drop.length; k++) drop[k].parentNode.removeChild(drop[k]);
+    var t = (box.textContent || '').trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+  function buildScript() {
+    doc.documentElement.classList.add('script-mode');
+    doc.title = 'Speaker script: Privacy-Friendly Cohort Determination (AISSA 2026)';
+    var host = doc.getElementById('script-doc');
+    host.hidden = false;
+    var words = 0;
+    var total = 0;
+    for (var k = 0; k < mainCount; k++) { words += spokenWords(notesHtml(k)); total += targetOf(k); }
+    host.appendChild(el('header', null,
+      '<div class="kick">AISSA 2026 \u00b7 speaker script</div>' +
+      '<h1>Privacy-Friendly Cohort Determination</h1>' +
+      '<p>' + mainCount + ' main slides, ' + words.toLocaleString('en-US') + ' spoken words, planned at ' + fmt(total) +
+      ' (about 145 words a minute). Backup slides follow at the end. The words are the same as the presenter window\'s notes.</p>' +
+      '<div class="legend"><span><span class="cue">[in brackets]</span>: an action, not words to say</span>' +
+      '<span><b>bold</b>: stress it</span><span>Shaded line: if you lose your place, say it and move on</span></div>'));
+    var cum = 0;
+    slides.forEach(function (s, i) {
+      if (i === mainCount) host.appendChild(el('h2', 'part', 'Backup slides, only if asked'));
+      var t = targetOf(i);
+      var backup = i >= mainCount;
+      if (!backup) cum += t;
+      var blk = el('section', 'sblock' + (backup ? ' backup' : ''));
+      blk.id = 'script-' + (i + 1);
+      var head = el('div', 'shead');
+      head.appendChild(el('span', 'snum', backup ? labelOf(i) : 'Slide ' + (i + 1) + ' of ' + mainCount));
+      var h = el('h3');
+      h.textContent = titleOf(i);
+      head.appendChild(h);
+      blk.appendChild(head);
+      var grid = el('div', 'sgrid');
+      var thumb = el('div', 'sthumb');
+      thumb.setAttribute('aria-hidden', 'true');
+      var scaler = el('div', 'scaler');
+      var clone = stripIds(s.cloneNode(true));
+      clone.classList.add('active');
+      clone.removeAttribute('aria-hidden');
+      clone.inert = true;
+      scaler.appendChild(clone);
+      thumb.appendChild(scaler);
+      grid.appendChild(thumb);
+      var side = el('div', 'sside');
+      side.appendChild(el('p', 'stime', backup ? 'Backup, untimed' :
+        '<b>' + fmt(t) + '</b>, ends at <b>' + fmt(cum) + '</b>'));
+      var text = el('div', 'stext', notesHtml(i));
+      var anchor = text.querySelector('.anchor');
+      if (anchor) side.appendChild(anchor);
+      grid.appendChild(side);
+      blk.appendChild(grid);
+      blk.appendChild(text);
+      host.appendChild(blk);
+    });
+    if (win.location.hash) {
+      var target = doc.getElementById(win.location.hash.slice(1));
+      if (target) target.scrollIntoView();
+    }
+  }
+
   /* ---------- print with notes (?print-notes) ---------- */
   function buildPrintPages() {
     var host = doc.getElementById('print-pages');
@@ -669,6 +744,7 @@
   /* ---------- start ---------- */
   body.classList.add('no-anim');
   renderEps();
+  if (isScript) { buildScript(); return; }
   if (isPresenter) buildPresenter();
   if (printNotes) buildPrintPages();
   layout();
