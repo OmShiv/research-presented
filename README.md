@@ -28,3 +28,5 @@ Deploy the Worker with the Cloudflare CLI from `_worker/`: `npm install`, then `
 ## Sources
 
 Slide text and figures restate the papers; each paper's arXiv page gives its license.
+
+The decks use Google Sans, served from each deck's `fonts/` folder under the SIL Open Font License 1.1 (`fonts/OFL.txt`).

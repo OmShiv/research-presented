@@ -45,10 +45,16 @@ def text(x, y, s, size=22, fill=LABEL, weight=None, anchor=None, mono=False, ext
     return f'<text x="{f(x)}" y="{f(y)}" font-size="{size}" fill="{fill}"{w}{a}{c}{extra}>{esc(s)}</text>'
 
 
-def tw(s, size=22, mono=False, bold=False):
-    """Rough text width for layout."""
-    k = 0.6 if mono else (0.5 if bold else 0.46)
-    return len(s) * size * k
+with open(os.path.join(HERE, "googlesans_widths.json"), encoding="utf-8") as _fh:
+    WIDTHS = json.load(_fh)  # Google Sans advance widths per weight, in thousandths of the size (make_widths.py)
+
+
+def tw(s, size=22, mono=False, weight=400):
+    """Text width for layout: Google Sans advances for sans text, a flat estimate for monospace."""
+    if mono:
+        return len(s) * size * 0.6
+    table = WIDTHS[min(WIDTHS, key=lambda w: abs(int(w) - weight))]
+    return sum(table.get(ch, 600) for ch in s) * size / 1000
 
 
 def box(x, y, w, h, fill, rx=R_CARD, extra=""):
@@ -56,7 +62,7 @@ def box(x, y, w, h, fill, rx=R_CARD, extra=""):
 
 
 def pill(x, y, s, fill, ink, size=22, weight=600, mono=False, h=40, padx=18):
-    w = tw(s, size, mono, weight >= 700) + 2 * padx
+    w = tw(s, size, mono, weight) + 2 * padx
     return box(x, y, w, h, fill, h / 2) + text(x + padx, y + h / 2 + size * 0.36, s, size, ink, weight, mono=mono), w
 
 
@@ -187,24 +193,65 @@ def tile_svg(name, color, size=60, x_badge=True):
 
 # ---------------------------------------------------------------- slide 1: motif (white on the gradient)
 def motif():
+    """A browser window: page content on the left, the vendor frame on the right holding the sealed worker
+    (two rings) around the model core (a small network on a white tile, with a lock). Only the noised
+    label pill leaves the frame, across its bottom edge."""
     W, H = 420, 360
-    o = [box(0, 0, 420, 360, "rgba(255,255,255,0.14)", 40),
-         box(0, 0, 420, 46, "rgba(255,255,255,0.10)", 40)]
-    o += [f'<circle cx="{x}" cy="23" r="6" fill="rgba(255,255,255,0.55)"/>' for x in (28, 48, 68)]
-    for y, w in ((80, 130), (104, 100), (128, 118)):
-        o.append(box(28, y, w, 12, "rgba(255,255,255,0.28)", 6))
-    o.append(box(28, 162, 130, 90, "rgba(255,255,255,0.20)", 18))
-    for y, w in ((274, 112), (298, 84)):
-        o.append(box(28, y, w, 12, "rgba(255,255,255,0.28)", 6))
-    o.append(box(188, 70, 206, 262, "rgba(255,255,255,0.24)", 32))
-    o.append(box(216, 122, 150, 158, "rgba(255,255,255,0.34)", 26))
-    o.append(f'<circle cx="291" cy="201" r="52" fill="rgba(255,255,255,0.30)"/>')
-    o.append(box(262, 172, 58, 58, WHITE, 16))
-    o.append(box(28, 318, 104, 28, WHITE, 14))
+    WH = lambda a: f"rgba(255,255,255,{a})"
+    o = [box(0, 0, W, H, WH(0.14), 36),
+         # title bar: rounded top corners that follow the window, flat bottom
+         f'<path d="M0 36 A36 36 0 0 1 36 0 H{W - 36} A36 36 0 0 1 {W} 36 V58 H0 Z" fill="{WH(0.12)}"/>']
+    o += [f'<circle cx="{x}" cy="29" r="6.5" fill="{c}"/>' for x, c in ((30, "#FF5F57"), (51, "#FEBC2E"), (72, "#28C840"))]
+    # address bar with a lock and a URL line
+    o.append(box(100, 16, 220, 26, WH(0.20), 13))
+    o.append(box(116, 28, 10, 8, WH(0.85), 2))
+    o.append(f'<path d="M118 28 V25.5 A3 3 0 0 1 124 25.5 V28" fill="none" stroke="{WH(0.85)}" stroke-width="2"/>')
+    o.append(box(134, 26, 120, 6, WH(0.50), 3))
+    o += [f'<circle cx="{x}" cy="29" r="3" fill="{WH(0.5)}"/>' for x in (366, 378, 390)]
+    # page content: headline, text lines, an image card, more lines
+    o.append(box(24, 82, 120, 14, WH(0.55), 7))
+    for y, w in ((108, 144), (125, 126), (142, 136)):
+        o.append(box(24, y, w, 9, WH(0.28), 4.5))
+    o.append(box(24, 166, 144, 86, WH(0.20), 18))
+    o.append(f'<circle cx="52" cy="190" r="9" fill="{WH(0.55)}"/>')
+    o.append(f'<path d="M38 240 L74 206 L96 225 L118 204 L154 240 Z" fill="{WH(0.34)}" stroke="{WH(0.34)}" '
+             f'stroke-width="6" stroke-linejoin="round"/>')
+    for y, w in ((270, 132), (287, 104), (304, 120)):
+        o.append(box(24, y, w, 9, WH(0.28), 4.5))
+    # vendor frame (the ad slot) with its origin tag
+    o.append(box(188, 78, 208, 254, WH(0.22), 28))
+    o.append(box(204, 92, 92, 22, WH(0.9), 11))
+    o.append(f'<circle cx="217" cy="103" r="5" fill="{BLUE}"/>')
+    o.append(box(228, 100, 54, 6, "rgba(0,122,255,0.45)", 3))
+    # sealed worker: two rings around the core
+    cx, cy = 292, 206
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="74" fill="{WH(0.14)}"/>')
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="57" fill="{WH(0.20)}"/>')
+    # model core: a small network on a white tile
+    o.append(box(cx - 40, cy - 40, 80, 80, WHITE, 24))
+    L1, L2, L3 = [(cx - 22, cy - 18), (cx - 22, cy), (cx - 22, cy + 18)], [(cx, cy - 10), (cx, cy + 10)], [(cx + 22, cy)]
+    for a in L1:
+        for b in L2:
+            o.append(f'<path d="M{a[0]} {a[1]} L{b[0]} {b[1]}" stroke="rgba(0,122,255,0.35)" stroke-width="2"/>')
+    for b in L2:
+        o.append(f'<path d="M{b[0]} {b[1]} L{L3[0][0]} {L3[0][1]}" stroke="rgba(88,86,214,0.40)" stroke-width="2"/>')
+    o += [f'<circle cx="{x}" cy="{y}" r="5" fill="{BLUE}"/>' for x, y in L1]
+    o += [f'<circle cx="{x}" cy="{y}" r="5" fill="{INDIGO}"/>' for x, y in L2]
+    o += [f'<circle cx="{x}" cy="{y}" r="6" fill="{ORANGE}"/>' for x, y in L3]
+    # lock badge on the tile's corner
+    lx, ly = cx + 38, cy - 38
+    o.append(f'<circle cx="{lx}" cy="{ly}" r="15" fill="{BLUE}"/>')
+    o.append(box(lx - 6, ly - 2, 12, 9, WHITE, 2))
+    o.append(f'<path d="M{lx - 3.5} {ly - 2} V{ly - 5} A3.5 3.5 0 0 1 {lx + 3.5} {ly - 5} V{ly - 2}" fill="none" '
+             f'stroke="#fff" stroke-width="2.2"/>')
+    # the only output: a short noised label that crosses the frame's bottom edge
+    o.append(f'<path d="M{cx} {cy + 46} V{cy + 104}" stroke="{WH(0.85)}" stroke-width="3.5" stroke-linecap="round" '
+             f'stroke-dasharray="0.1 9"/>')
+    o.append(box(cx - 52, 318, 104, 32, WHITE, 16))
     for i, c in enumerate((BLUE, BLUE, ORANGE, BLUE)):
-        o.append(f'<circle cx="{46 + i * 23}" cy="332" r="6.5" fill="{c}"/>')
-    return svg(W, H, "Motif: a browser page holding a vendor frame, which holds a sealed worker with a sealed core; "
-               "only a small label leaves the frame.", "".join(o), "motif")
+        o.append(f'<circle cx="{cx - 33 + i * 22}" cy="334" r="6.5" fill="{c}"/>')
+    return svg(W, H, "Motif: a browser page holding a vendor frame, which holds a sealed worker around a small "
+               "model behind a lock; only a short noised label leaves the frame.", "".join(o), "motif")
 
 
 # ---------------------------------------------------------------- slide 2: the identity join, breaking
@@ -286,7 +333,7 @@ def device():
 
 # ---------------------------------------------------------------- slide 4: nested tiers
 def tiers():
-    W, H = 1408, 576
+    W, H = 1408, 566
     o = []
     o.append(box(940, 0, 420, 74, BLUE_T, 24))
     o.append(text(964, 33, "Vendor origin", 24, BLUE_INK, 700))
@@ -324,11 +371,11 @@ def tiers():
     o.append(tile("plug", 1138, 148, 36, BLUE))
     o.append(text(1184, 175, "vendor fetch only", 22, BLUE_INK, 700))
     o.append(arrow(452, 369, 352, 369, BLUE, 5, 14))
-    o.append(arrow(255, 392, 255, 508, BLUE, 5, 14))
-    o.append(tile("plug", 196, 428, 36, BLUE))
-    o.append(text(186, 455, "bid request", 22, BLUE_INK, 700, "end"))
-    o.append(box(70, 514, 370, 62, WHITE, 31))
-    o.append(text(255, 553, "Bid stream → B2B buyer", 22, LABEL, 700, "middle"))
+    o.append(arrow(255, 392, 255, 498, BLUE, 5, 14))
+    o.append(tile("plug", 196, 423, 36, BLUE))
+    o.append(text(186, 450, "bid request", 22, BLUE_INK, 700, "end"))
+    o.append(box(70, 504, 370, 62, WHITE, 31))
+    o.append(text(255, 543, "Bid stream → B2B buyer", 22, LABEL, 700, "middle"))
     return svg(W, H, "Nested tiers. T0, the publisher page with its own CSP, holds a pinned Prebid plug-in. Inside it, "
                "T1 is the bridge iframe on the vendor origin with the vendor's own headers; it reads device signals "
                "and applies the noise. Inside T1, T2 is the sealed worker with default-src none and no network; it "
@@ -339,25 +386,25 @@ def tiers():
 
 # ---------------------------------------------------------------- slide 5: who writes each context's policy
 def contexts():
-    W, H = 920, 576
+    W, H = 920, 566
     o = []
-    o.append(box(0, 0, 920, 576, G2, R_REGION))
+    o.append(box(0, 0, 920, 566, G2, R_REGION))
     o.append(text(28, 44, "Publisher page", 26, LABEL, 700))
     o.append(text(224, 44, "· publisher writes the policy", 22, SEC))
     kids = [(("<script>, eval,", "WebAssembly.compile"), "same policy as the page"),
             (("srcdoc, about:blank,", "blob:, data: frames"), "page's policy, cloned"),
             (("worker made from", "the page"), "page's policy, or gated by it")]
     for i, ((a, b), tag) in enumerate(kids):
-        y = 74 + i * 166
-        o.append(box(24, y, 318, 150, G3, 26))
+        y = 74 + i * 161
+        o.append(box(24, y, 332, 150, G3, 26))
         o.append(text(48, y + 42, a, 22, LABEL, 600, mono=True))
         o.append(text(48, y + 72, b, 22, LABEL, 600, mono=True))
         o.append(text(48, y + 122, tag, 22, TER, 700))
     # the navigated cross-origin iframe
-    o.append(box(366, 74, 530, 478, BLUE_T, 30))
-    o.append(text(394, 116, "iframe navigated to the vendor's origin", 22, LABEL, 700))
-    o.append(text(394, 146, "vendor writes the policy · T1", 22, BLUE_INK, 700))
-    cx, cy, rx, ry = 631, 374, 205, 158
+    o.append(box(376, 74, 520, 468, BLUE_T, 30))
+    o.append(text(404, 116, "iframe navigated to the vendor's origin", 22, LABEL, 700))
+    o.append(text(404, 146, "vendor writes the policy · T1", 22, BLUE_INK, 700))
+    cx, cy, rx, ry = 636, 369, 200, 153
     o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{RED_T}"/>')
     o.append(box(cx - 138, cy - 52, 276, 104, BLUE_DEEP, 24))
     o.append(text(cx, cy - 12, "T2 · sealed worker", 22, WHITE, 700, "middle"))
@@ -368,7 +415,7 @@ def contexts():
     for ang, name in apis:
         a = math.radians(ang)
         px, py = cx + rx * math.cos(a), cy + ry * math.sin(a)
-        w = sum(14.5 if ch.isupper() else 11.2 for ch in name) + 52
+        w = tw(name, 22, weight=600) + 52
         x0, y0 = px - w / 2, py - 19
         boxes.append((x0, y0, x0 + w, y0 + 38, name))
         o.append(box(x0, y0, w, 38, WHITE, 19))
@@ -378,7 +425,7 @@ def contexts():
         o.append(text(x0 + 34, py + 8, name, 22, RED_INK, 600))
     for i in range(len(boxes)):  # layout guard: pills must not overlap and must stay inside the iframe region
         a = boxes[i]
-        assert a[0] >= 372 and a[2] <= 892 and a[1] >= 156 and a[3] <= 548, a
+        assert a[0] >= 382 and a[2] <= 892 and a[1] >= 156 and a[3] <= 538, a
         for b in boxes[i + 1:]:
             assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (a, b)
     return svg(W, H, "Nested contexts on a publisher page. Script in the page, srcdoc, about:blank, blob: and data: "
@@ -467,8 +514,8 @@ def reid_series(data):
 
 
 def reid(data):
-    W, H = 820, 536
-    L, Rr, T, B = 100, 796, 54, 440
+    W, H = 820, 526
+    L, Rr, T, B = 100, 796, 50, 434
     LMAX = math.log10(50000)
 
     def X(n):
@@ -483,7 +530,7 @@ def reid(data):
         o.append(text(L - 14, Y(v) + 8, f"{int(v * 100)}%", 22, SEC, anchor="end"))
     for n, s in ((1, "1"), (10, "10"), (100, "100"), (1000, "1,000"), (10000, "10,000")):
         o.append(text(X(n), B + 34, s, 22, SEC, anchor="middle"))
-    o.append(text((L + Rr) / 2, 520, "organisation size, employees (log scale)", 22, SEC, anchor="middle"))
+    o.append(text((L + Rr) / 2, 512, "organisation size, employees (log scale)", 22, SEC, anchor="middle"))
     o.append(f'<text x="24" y="{(T + B) / 2}" font-size="22" fill="{SEC}" text-anchor="middle" '
              f'transform="rotate(-90 24 {(T + B) / 2})">employees unique in their organisation</text>')
     o.append(box(X(20), Y(0.06), X(2000) - X(20), Y(0) - Y(0.06), "rgba(255,149,0,0.10)", 8))
@@ -499,14 +546,14 @@ def reid(data):
     o.append(series_path(sif3, BLUE, 4, "12 8", "SIF rule, epsilon 3: 3.7% unique overall"))
     o.append(series_path(clear, RED, 4, "11 8", "Seniority and function in the clear: 16.3% unique overall"))
     o.append(series_path(naive, ORANGE, 5, "1 9", "Naive: value-dependent suppression, noise over all values: 4.5% unique overall"))
-    o.append(text(292, 214, "Clear labels:", 22, LABEL, 700))
-    o.append(text(292, 242, "seniority + function", 22, LABEL))
-    o.append(text(184, 352, "one-person", 22, TER))
-    o.append(text(184, 378, "firms", 22, TER))
-    o.append(line(602, 372, 638, 372, LABEL, 6))
-    o.append(line(604, 372, 636, 372, BLUE, 3, "8 6"))
-    o.append(text(648, 380, "Baseline = SIF", 22, LABEL, 700))
-    o.append(text(648, 408, "ε = 3 and ε = 2", 22, TER))
+    o.append(text(292, 209, "Clear labels:", 22, LABEL, 700))
+    o.append(text(292, 237, "seniority + function", 22, LABEL))
+    o.append(text(184, 346, "one-person", 22, TER))
+    o.append(text(184, 372, "firms", 22, TER))
+    o.append(line(602, 366, 638, 366, LABEL, 6))
+    o.append(line(604, 366, 636, 366, BLUE, 3, "8 6"))
+    o.append(text(648, 374, "Baseline = SIF", 22, LABEL, 700))
+    o.append(text(648, 402, "ε = 3 and ε = 2", 22, TER))
     return svg(W, H, "Line chart: share of employees unique within their organisation, by organisation size on a log "
                "scale from 1 to 50,000. Organisation only (baseline): unique only in one-person firms, 3.7% "
                "overall. Seniority and function in the clear: high in small firms, 16.3% overall and 75.8% in "
@@ -552,20 +599,20 @@ CRAWL_A, CRAWL_B = TEAL, BLUE
 
 
 def crawl():
-    W, H = 900, 532
+    W, H = 900, 522
     X0, SPAN = 350, 470
     o = [f'<circle cx="12" cy="17" r="10" fill="{CRAWL_A}"/>', text(32, 25, "Tranco top 10k (7,969)", 22, LABEL),
          f'<circle cx="342" cy="17" r="10" fill="{CRAWL_B}"/>', text(362, 25, "B2B and news publishers (431)", 22, LABEL)]
     for v in (0, 25, 50, 75, 100):
         x = X0 + SPAN * v / 100
-        o.append(line(x, 62, x, 482, G3 if not v else G2, 2 if not v else 1.5))
-        o.append(text(x, 514, f"{v}%", 22, SEC, anchor="middle"))
+        o.append(line(x, 62, x, 474, G3 if not v else G2, 2 if not v else 1.5))
+        o.append(text(x, 506, f"{v}%", 22, SEC, anchor="middle"))
     rows = [("Vendor frame permitted", "frame-src chain", 88.8, 86.8, True),
             ("Page Wasm blocked", "dynamic probe", 3.7, 4.9, False),
             ("SIF rescues", "Wasm blocked, frame permitted", 0.8, 1.6, False),
             ("SIF inert", "both blocked", 2.9, 3.2, False)]
     for i, (name, sub, a, b, hl) in enumerate(rows):
-        gt = 74 + i * 104
+        gt = 74 + i * 102
         o.append(text(0, gt + 30, name, 24, LABEL, 700))
         o.append(text(0, gt + 60, sub, 22, SEC))
         for j, (v, c, who) in enumerate(((a, CRAWL_A, "Tranco top 10k"), (b, CRAWL_B, "B2B and news publishers"))):
@@ -628,7 +675,7 @@ def percell():
 
 # ---------------------------------------------------------------- backup: parties
 def parties():
-    W, H = 880, 576
+    W, H = 880, 566
     o = []
     o.append(box(330, 0, 290, 68, BLUE_T, 22))
     o.append(text(350, 29, "Vendor origin", 22, BLUE_INK, 700))
@@ -656,22 +703,22 @@ def parties():
     o.append(line(646, 200, 674, 200, RED, 4, "1 9"))
     o.append(badge(186, 352, False, 15))
     o.append(text(210, 360, "SharedID and li_fat_id are never joined", 22, RED_INK, 700))
-    o.append(box(20, 430, 252, 86, WHITE, 26))
-    o.append(text(40, 466, "SSP", 22, LABEL, 700))
-    o.append(text(40, 498, "header bidding", 22, SEC))
-    o.append(arrow(145, 296, 145, 424, BLUE, 4, 12))
-    o.append(text(160, 408, "user.data", 22, BLUE_INK, 700, mono=True))
-    o.append(box(500, 430, 380, 146, WHITE, 26))
-    o.append(text(520, 466, "B2B DSP", 22, LABEL, 700))
-    o.append(text(520, 498, "bids on the cohort", 22, SEC))
-    o.append(text(520, 528, "li_fat_id → bid-time cohort", 22, SEC))
-    o.append(text(520, 558, "floors: 300 total, 30/segment", 22, SEC))
-    o.append(arrow(280, 472, 492, 472, G4, 4, 12, both=True))
-    o.append(text(386, 456, "bid request / bid", 22, SEC, anchor="middle"))
-    o.append(arrow(720, 424, 720, 314, G4, 4, 12))
-    o.append(text(734, 384, "click", 22, SEC))
-    o.append(arrow(860, 314, 860, 424, G4, 4, 12))
-    o.append(text(846, 410, "conversion", 22, SEC, anchor="end"))
+    o.append(box(20, 420, 252, 86, WHITE, 26))
+    o.append(text(40, 456, "SSP", 22, LABEL, 700))
+    o.append(text(40, 488, "header bidding", 22, SEC))
+    o.append(arrow(145, 296, 145, 414, BLUE, 4, 12))
+    o.append(text(160, 398, "user.data", 22, BLUE_INK, 700, mono=True))
+    o.append(box(500, 420, 380, 146, WHITE, 26))
+    o.append(text(520, 456, "B2B DSP", 22, LABEL, 700))
+    o.append(text(520, 488, "bids on the cohort", 22, SEC))
+    o.append(text(520, 518, "li_fat_id → bid-time cohort", 22, SEC))
+    o.append(text(520, 548, "floors: 300 total, 30/segment", 22, SEC))
+    o.append(arrow(280, 462, 492, 462, G4, 4, 12, both=True))
+    o.append(text(386, 446, "bid request / bid", 22, SEC, anchor="middle"))
+    o.append(arrow(720, 414, 720, 314, G4, 4, 12))
+    o.append(text(734, 374, "click", 22, SEC))
+    o.append(arrow(860, 314, 860, 414, G4, 4, 12))
+    o.append(text(846, 400, "conversion", 22, SEC, anchor="end"))
     return svg(W, H, "Parties and data flows: the vendor origin serves the model and IP context to T1 in the browser "
                "on the publisher's site; T1 and T2 pass only the noised label to T0, which sends it in OpenRTB "
                "user.data through the SSP to the B2B DSP. A click carries li_fat_id to the advertiser's site, whose "
